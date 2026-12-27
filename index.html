@@ -112,6 +112,28 @@
     opacity: 1;
     transform: translateY(0);
   }
+  #sound-btn {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 5;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(245, 246, 250, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+  #sound-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.4);
+  }
   #credit {
     position: fixed;
     right: max(14px, env(safe-area-inset-right));
@@ -150,12 +172,57 @@
     <div id="clock">00:00:00</div>
     <div id="sub">From Familiar Skies to Infinite Horizons</div>
   </div>
+
+  <button id="sound-btn" type="button">Sound: Off</button>
   <div id="credit">By, Nitin</div>
 
+  <audio id="tick-audio" src="tick.mp3" loop preload="auto"></audio>
+  <audio id="song-audio" src="song.mp3" preload="auto"></audio>
+
   <script>
-    // Target: Dec 29, 2026 at 4:00:00 PM IST (UTC+05:30)
     const targetTime = new Date("2026-12-29T16:00:00+05:30").getTime();
     let triggered = false;
+    let soundEnabled = false;
+
+    const tickAudio = document.getElementById("tick-audio");
+    const songAudio = document.getElementById("song-audio");
+    const soundBtn = document.getElementById("sound-btn");
+
+    tickAudio.volume = 0.45;
+    songAudio.volume = 0.85;
+
+    function syncAudio() {
+      if (!soundEnabled) {
+        tickAudio.pause();
+        songAudio.pause();
+        soundBtn.textContent = "Sound: Off";
+        return;
+      }
+      soundBtn.textContent = "Sound: On";
+      if (triggered) {
+        tickAudio.pause();
+        tickAudio.currentTime = 0;
+        songAudio.play().catch(() => {});
+      } else {
+        tickAudio.play().catch(() => {});
+      }
+    }
+
+    function enableSoundOnce() {
+      if (!soundEnabled) {
+        soundEnabled = true;
+        syncAudio();
+      }
+    }
+
+    soundBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      syncAudio();
+    });
+
+    document.addEventListener("click", enableSoundOnce, { once: true });
+    document.addEventListener("touchstart", enableSoundOnce, { once: true });
 
     function update() {
       const diff = targetTime - Date.now();
@@ -173,6 +240,7 @@
             clock.classList.remove("fade-out");
             clock.classList.add("done");
             document.body.classList.add("revealed");
+            syncAudio();
           }, 420);
         }
         return;
